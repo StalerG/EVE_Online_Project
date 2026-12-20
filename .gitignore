@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.py[cod]
+.idea/
+.vs/
+.env
+*.db
+*.sqlite3
+backups/
+staticfiles/
+price_errors.json
+station_errors.json

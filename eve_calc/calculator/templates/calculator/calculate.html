@@ -1,0 +1,277 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Калькулятор производства</title>
+    <link rel="icon" type="image/svg+xml" href="{% static 'calculator/favicon.svg' %}?v=20261210">
+    <link rel="stylesheet" href="{% static 'calculator/styles/styles.css' %}?v=20261220z8">
+</head>
+<body>
+<div class="box">
+    <header class="page-head">
+        <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none">
+                <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                <circle cx="12" cy="12" r="3.5" stroke="currentColor" stroke-width="1.5"/>
+            </svg>
+        </div>
+        <div>
+            <h1>Калькулятор производства EVE Online <span style="font-size:12px; opacity:0.5; font-weight:400">v1.0</span></h1>
+            <p class="subtitle">Себестоимость, ME и прибыль по ценам торговых хабов EVE Online</p>
+        </div>
+    </header>
+
+<div class="page-layout">
+  <aside class="page-aside">
+    <div id="esi-char-card" class="esi-char-card">
+      <div class="esi-char-top">
+        <div class="esi-affil">
+          <div class="esi-affil-row">
+            <img id="esi-alliance-logo" class="esi-affil-logo" src="" alt="" width="48" height="48" style="display:none;">
+            <div class="esi-affil-text">
+              <div class="esi-affil-label">Альянс</div>
+              <div id="esi-char-alliance" class="esi-char-sub muted">—</div>
+            </div>
+          </div>
+          <div class="esi-affil-row">
+            <img id="esi-corp-logo" class="esi-affil-logo" src="" alt="" width="48" height="48" style="display:none;">
+            <div class="esi-affil-text">
+              <div class="esi-affil-label">Корпорация</div>
+              <div id="esi-char-corp" class="esi-char-sub muted">—</div>
+            </div>
+          </div>
+        </div>
+        <div class="esi-char-portrait">
+          <img id="esi-char-avatar" class="esi-char-avatar" src="" alt="" width="128" height="128" style="display:none;">
+          <div id="esi-char-name" class="esi-char-name muted">Персонаж не загружен</div>
+        </div>
+      </div>
+
+      <div class="esi-char-info">
+        <div class="esi-char-skills-title">
+          <svg class="esi-inline-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none"><path d="M2 3h5v5H2zM9 3h5v5H9zM5.5 10H10.5V14H5.5z" stroke="currentColor"/></svg>
+          Скиллы для калькулятора
+        </div>
+        <div id="esi-char-skills" class="esi-char-skills"></div>
+        <div id="esi-char-scope-hint" class="esi-scope-hint" style="display:none;"></div>
+      </div>
+    </div>
+  </aside>
+  <div class="page-main">
+    <div class="filters-bar">
+        <input type="text" id="ship-search" class="search-input" placeholder="Поиск корабля..." autocomplete="off">
+        <button type="button" id="ship-search-btn" class="search-btn">Найти</button>
+
+        <div class="filter-dropdown" id="race-dropdown">
+            <button type="button" class="filter-select-btn" id="race-select-btn">
+                <span class="lbl" id="race-select-label">Фракция</span>
+                <span class="arrow">▾</span>
+            </button>
+            <div class="filter-dropdown-list" id="race-dropdown-list"></div>
+        </div>
+
+        <div class="filter-dropdown" id="group-dropdown">
+            <button type="button" class="filter-select-btn" id="group-select-btn">
+                <span class="lbl" id="group-select-label">Все типы</span>
+                <span class="arrow">▾</span>
+            </button>
+            <div class="filter-dropdown-list" id="group-dropdown-list"></div>
+        </div>
+
+        <div class="filter-dropdown" id="meta-dropdown">
+            <button type="button" class="filter-select-btn" id="meta-select-btn">
+                <span class="lbl" id="meta-select-label">Все тиры</span>
+                <span class="arrow">▾</span>
+            </button>
+            <div class="filter-dropdown-list" id="meta-dropdown-list"></div>
+        </div>
+    </div>
+
+    <div class="toolbar">
+        <div class="tool-field field-ship">
+            <span class="field-label">Корабль</span>
+            <div class="ship-dropdown" id="ship-dropdown">
+                <input type="hidden" id="type-id-input" value="{{ type_id }}">
+
+                <button type="button" class="ship-select-btn" id="ship-select-btn">
+                    <img id="selected-ship-icon" src="{% static 'calculator/icons/' %}{{ type_id }}.png" alt="">
+                    <span class="label" id="selected-ship-label">Выберите корабль</span>
+                    <span class="arrow">▾</span>
+                </button>
+
+                <div class="ship-dropdown-list" id="ship-dropdown-list">
+                    <div id="ship-options"></div>
+                </div>
+            </div>
+        </div>
+
+        <label class="tool-field field-structure" title="Структура или станция, где идёт производство">
+            <span class="field-label">Структура</span>
+            <select id="structure-select">
+                {% for s in structures %}
+                <option value="{{ s.key }}" {% if s.key == structure %}selected{% endif %}>{{ s.label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+
+        <label class="tool-field field-hub" title="Торговый хаб для расчёта цен">
+            <span class="field-label">Хаб</span>
+            <span class="hub-select-wrap">
+                <img id="hub-faction-icon"
+                     class="faction-icon"
+                     src="{% static 'calculator/factions/500001.png' %}"
+                     alt="">
+                <select id="hub-select" name="hub">
+                    <option value="jita" data-faction="500001" {% if hub == "jita" %}selected{% endif %}>Jita</option>
+                    <option value="amarr" data-faction="500003" {% if hub == "amarr" %}selected{% endif %}>Amarr</option>
+                    <option value="dodixie" data-faction="500004" {% if hub == "dodixie" %}selected{% endif %}>Dodixie</option>
+                    <option value="hek" data-faction="500002" {% if hub == "hek" %}selected{% endif %}>Hek</option>
+                    <option value="rens" data-faction="500002" {% if hub == "rens" %}selected{% endif %}>Rens</option>
+                </select>
+            </span>
+        </label>
+
+        <label class="tool-field field-me" title="Material Efficiency (0–10%) — экономия материалов">
+            <span class="field-label">ME, %</span>
+            <input type="number" id="me-input" min="0" max="10" step="1" value="{{ me|default:0 }}">
+        </label>
+
+        <label class="tool-field field-te" title="Time Efficiency (0–20%) — снижает время производства на указанный процент">
+            <span class="field-label">TE, %</span>
+            <input type="number" id="te-input" min="0" max="20" step="1" value="{{ te|default:0 }}">
+        </label>
+
+        <label class="tool-field field-runs" title="Количество прогонов чертежа">
+            <span class="field-label">Прогоны</span>
+            <input type="number" id="runs-input" min="1" max="100000" step="1" value="{{ runs|default:1 }}">
+        </label>
+
+        <label class="tool-field field-tax" title="Налог на продажу + брокерская комиссия, %">
+            <span class="field-label">Налог, %</span>
+            <input type="number" id="tax-input" min="0" max="100" step="0.1" value="{{ tax|default:0 }}">
+        </label>
+
+        <div class="tool-field field-time"
+             title="Время производства с учётом TE, ригов, навыков и импланта">
+            <span class="field-label">Время производства</span>
+            <output class="calc-stat" id="production-time" aria-live="polite">—</output>
+        </div>
+    </div>
+
+    <details class="extra-settings" id="extra-settings">
+        <summary class="extra-settings-summary">Риги, навыки, импланты (как в игре)</summary>
+        <div class="extra-settings-grid">
+            <label class="tool-field" title="Риг структуры на материалы (ME). Бонус зависит от T1/T2 и sec.">
+                <span class="field-label">Риг ME (структура)</span>
+                <select id="rig-me-key-input">
+                    {% for r in rig_me_options %}
+                    <option value="{{ r.key }}" {% if rig_me_key == r.key %}selected{% endif %}>{{ r.label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="tool-field" title="Риг структуры на время (TE). Бонус зависит от T1/T2 и sec.">
+                <span class="field-label">Риг TE (структура)</span>
+                <select id="rig-te-key-input">
+                    {% for r in rig_te_options %}
+                    <option value="{{ r.key }}" {% if rig_te_key == r.key %}selected{% endif %}>{{ r.label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="tool-field" title="Навык Industry: -4% времени производства за уровень.">
+                <span class="field-label">Industry</span>
+                <select id="industry-skill-input">
+                    {% for i in "012345" %}
+                    <option value="{{ forloop.counter0 }}" {% if industry_skill == forloop.counter0 %}selected{% endif %}>{{ forloop.counter0 }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="tool-field" title="Навык Advanced Industry: -3% времени производства за уровень.">
+                <span class="field-label">Adv. Industry</span>
+                <select id="adv-industry-skill-input">
+                    {% for i in "012345" %}
+                    <option value="{{ forloop.counter0 }}" {% if adv_industry_skill == forloop.counter0 %}selected{% endif %}>{{ forloop.counter0 }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="tool-field" title="Навык Reactions: -4% времени реакции за уровень (для реакций).">
+                <span class="field-label">Reactions</span>
+                <select id="reaction-skill-input">
+                    {% for i in "012345" %}
+                    <option value="{{ forloop.counter0 }}" {% if reaction_skill == forloop.counter0 %}selected{% endif %}>{{ forloop.counter0 }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="tool-field" title="Имплант на время производства, % (например 1/2/4).">
+                <span class="field-label">Имплант TE, %</span>
+                <input type="number" id="implant-te-input" min="0" max="20" step="0.1" value="{{ implant_te|default:0 }}">
+            </label>
+            <div class="tool-field">
+                <span class="field-label">Бонус навыков TE</span>
+                <output class="calc-stat" id="skill-te-output">—</output>
+            </div>
+            <label class="tool-field" title="Подтягивается автоматически из локации персонажа (ESI).">
+                <span class="field-label">System ID</span>
+                <input type="number" id="system-id-input" min="0" step="1" value="{{ system_id|default:'' }}" placeholder="авто (ESI)" readonly>
+            </label>
+            <label class="tool-field" title="Индекс стоимости производства системы. Подтягивается автоматически.">
+                <span class="field-label">Индекс произв., %</span>
+                <input type="number" id="sys-mfg-idx-input" min="0" max="100" step="0.0001" value="{{ sys_mfg_idx|default:0 }}" readonly>
+            </label>
+            <div class="tool-field tool-field-wide">
+                <span class="field-label">Персонаж (ESI)</span>
+                <div class="esi-skill-row">
+                    <button type="button" id="esi-load-skills-btn" class="esi-btn">Загрузить персонажа (ESI)</button>
+                    <button type="button" id="esi-load-bp-btn" class="esi-btn">ME/TE чертежа</button>
+                    <span id="esi-skill-status" class="esi-status muted">Не загружено</span>
+                </div>
+            </div>
+        </div>
+    </details>
+
+    <div class="ship-header" id="ship-header" style="{% if not recipe %}display:none;{% endif %}">
+        <img class="ship-icon" id="ship-header-icon" src="{% static 'calculator/icons/' %}{{ type_id }}.png" alt="">
+        <div class="ship-title">
+            <div class="ship-name" id="ship-header-name">{% if recipe %}{{ recipe.name }}{% endif %}</div>
+        </div>
+        <div class="ship-metrics">
+            <div class="ship-metric">
+                <span class="ship-metric-label">Рыночная стоимость</span>
+                <span class="ship-metric-value" id="ship-market-value">—</span>
+            </div>
+            <div class="ship-metric">
+                <span class="ship-metric-label">Время производства</span>
+                <span class="ship-metric-value" id="ship-production-time">—</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="price-filter" id="price-filter" hidden>
+        <label class="price-filter-toggle" title="Скрывает материалы, у которых цена в выбранном хабе выше или ниже лучшей цены вне этого хаба меньше заданного порога. Итоги внизу считаются по всему рецепту.">
+            <input type="checkbox" id="best-filter-enabled">
+            <span>Только выгодные материалы</span>
+        </label>
+        <div class="price-filter-controls">
+            <span>Цена в хабе</span>
+            <select id="best-filter-op" aria-label="Цена в хабе выше или ниже лучшей цены вне хаба">
+                <option value="below" selected>ниже</option>
+                <option value="above">выше</option>
+            </select>
+            <span>лучшей цены вне хаба на</span>
+            <label class="price-filter-pct">
+                <input type="number" id="best-filter-pct" min="0" max="1000" step="0.5" value="5"
+                       aria-label="Порог отклонения от лучшей цены вне хаба, %">
+                <span class="price-filter-unit">% и более</span>
+            </label>
+        </div>
+        <div class="price-filter-count" id="best-filter-count" aria-live="polite"></div>
+    </div>
+
+    <div id="result-block"></div>
+  </div>
+</div>
+</div>
+    <script src="{% static 'calculator/javascript/app.js' %}?v=20261220z8"></script>
+</body>
+</html>
