@@ -3,7 +3,7 @@
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![Django](https://img.shields.io/badge/Django-6.x-092E20?logo=django&logoColor=white)
 ![EVE ESI](https://img.shields.io/badge/EVE-ESI%20%2F%20SSO-1f2937)
-![License](https://img.shields.io/badge/License-TBD-lightgrey)
+![License](https://img.shields.io/badge/License-MIT-lightgrey)
 
 **RU** | [EN](README.en.md)
 
